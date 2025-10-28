@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useOnchainStoreContext } from './OnchainStoreProvider';
+import useCreatePayPalOrder from 'src/hooks/useCreatePayPalOrder';
 // import useCreateCharge from 'src/hooks/useCreateCharge';
 // import {
 //   Checkout,
@@ -8,13 +8,14 @@ import { useOnchainStoreContext } from './OnchainStoreProvider';
 // } from '@coinbase/onchainkit/checkout';
 import type { OnchainStoreCartReact } from 'src/types';
 import OnchainStoreModal from './OnchainStoreModal';
-import { MockCheckoutButton } from './MockCheckoutButton';
+import { useOnchainStoreContext } from './OnchainStoreProvider';
 
 export default function OnchainStoreCart({
   setShowModal,
   showModal,
 }: OnchainStoreCartReact) {
   const { quantities, products } = useOnchainStoreContext();
+  const { createOrder } = useCreatePayPalOrder();
 
   const totalSum = useMemo(() => {
     return (
@@ -62,9 +63,34 @@ export default function OnchainStoreCart({
     setShowModal?.(false);
   }, [setShowModal]);
 
-  const openModal = useCallback(() => {
+  const _openModal = useCallback(() => {
     setShowModal?.(true);
   }, [setShowModal]);
+
+  const payWithPayPal = useCallback(async () => {
+    if (!totalSum) {
+      return;
+    }
+    const description = Object.keys(quantities || {})
+      .map((productId) => `${productId}(${quantities[productId]})`)
+      .join(',');
+    const { approvalUrl } = await createOrder({
+      intent: 'CAPTURE',
+      purchase_units: [
+        {
+          amount: { currency_code: 'USD', value: totalSum.toFixed(2) },
+          description,
+        },
+      ],
+      application_context: {
+        return_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/success`,
+        cancel_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/cancel`,
+      },
+    });
+    if (approvalUrl) {
+      window.location.href = approvalUrl;
+    }
+  }, [quantities, totalSum, createOrder]);
 
   return (
     <div className="-mx-[50vw] fixed right-1/2 bottom-0 left-1/2 w-screen border-gray-200 border-t bg-[white]">
@@ -99,9 +125,16 @@ export default function OnchainStoreCart({
                   disabled={!totalSum}
                 />
               </Checkout> */}
-
-              {/* TODO: remove, for demo purposes only */}
-              <MockCheckoutButton onClick={openModal} />
+              <button
+                type="button"
+                onClick={payWithPayPal}
+                className="active:ock-bg-secondary-active ock-border-radius ock-font-family flex w-full cursor-pointer items-center justify-center bg-[#003087] px-4 py-3 font-semibold leading-normal hover:bg-[#001C57]"
+                disabled={!totalSum}
+              >
+                <span className="ock-font-family font-semibold text-gray-50 leading-normal">
+                  Pay with PayPal
+                </span>
+              </button>
             </div>
           </div>
         </div>

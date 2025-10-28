@@ -7,3 +7,7 @@ export const ONCHAINKIT_LINK = 'https://onchainkit.xyz';
 export const TEMPLATE_LINK =
   'https://github.com/coinbase/onchain-commerce-template';
 export const TWITTER_LINK = 'https://x.com/Onchainkit';
+export const PAYPAL_API_URL =
+  process.env.PAYPAL_ENVIRONMENT === 'live'
+    ? 'https://api.paypal.com'
+    : 'https://api.sandbox.paypal.com';
